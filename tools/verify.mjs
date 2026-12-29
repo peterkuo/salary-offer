@@ -385,3 +385,317 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('Global Pool invariant: zero data-region attribute on HTML and zero float division in calc.js', () => {
+  const html = read('index.html');
+  assert.doesNotMatch(html, /\bdata-region\s*=/i, 'Global Pool app must not carry country data-region');
+  const calcSrc = read('calc.js');
+  assert.doesNotMatch(calcSrc, /\/\s*100\b|\/\s*10\b|\*\s*0\.1\b/, 'calc.js must stay 100% exact integer / BigInt without float division');
+});
+
+test('domain math: all 12 independent Oracles match SalaryOfferCalc adapter & BigInt engine identically', () => {
+  const SalaryOfferCalc = createRequire(import.meta.url)('../calc.js');
+  const oracleDoc = JSON.parse(read('tools/oracles/index.json'));
+  assert.ok(oracleDoc.cases.length >= 12, 'Expected at least 12 independent Oracles');
+
+  for (const oc of oracleDoc.cases) {
+    const strict = SalaryOfferCalc.evaluateStrictRaw(oc.input);
+    assert.equal(strict.ok, true, `Oracle ${oc.id} failed strict evaluation: ${strict.error}`);
+    const out = strict.evalRes.snapshot.outputs;
+    for (const [k, expected] of Object.entries(oc.expected)) {
+      const actual = typeof out[k] === 'bigint' ? out[k].toString() : out[k];
+      assert.deepEqual(actual, expected, `Oracle ${oc.id} mismatch on ${k}`);
+    }
+    const proj = SalaryOfferCalc.projectSalaryOfferFromStrict(strict);
+    assert.equal(proj.ok, true);
+  }
+});
+
+test('domain physics: activeWorkdays >= 1 denominator guard & 168.0-hour physical week ceiling', () => {
+  const SalaryOfferCalc = createRequire(import.meta.url)('../calc.js');
+
+  // PTO equal to or exceeding scheduled workdays/year retracts cleanly without substituting 1
+  const zeroActiveA = { workdaysPerWeek: '2', ptoDaysA: '104' };
+  assert.equal(SalaryOfferCalc.isValidCrossFieldConfig(zeroActiveA), false);
+  const evalZeroA = SalaryOfferCalc.evaluateStrictRaw(zeroActiveA);
+  assert.equal(evalZeroA.ok, false);
+  assert.equal(evalZeroA.error, 'ptoDaysA');
+
+  const lastActiveB = SalaryOfferCalc.calculateSalaryOffer({ workdaysPerWeek: '2', ptoDaysB: '103' });
+  assert.equal(lastActiveB.ok, true);
+  assert.equal(lastActiveB.activeWorkdaysB, 1);
+
+  // Exact 168.0h/wk ceiling (112.0 work + 56.0 commute) succeeds; >168.0h retracts
+  const exact168 = SalaryOfferCalc.calculateSalaryOffer({
+    weeklyWorkHoursB: '112',
+    weeklyCommuteHoursB: '56'
+  });
+  assert.equal(exact168.ok, true);
+  assert.equal(exact168.weeklyTotalHoursTenthsB, 1680);
+
+  const over168Runtime = {
+    ...SalaryOfferCalc.PRESET_SCENARIOS.rto,
+    weeklyWorkHoursBTenths: 1120,
+    weeklyCommuteHoursBTenths: 561
+  };
+  assert.equal(SalaryOfferCalc.isValidCrossFieldConfig(over168Runtime), false);
+});
+
+test('domain solver: exact discrete break-even optimality (B* - 1 cent < rateA <= B*) across horizons & negative targets', () => {
+  const SalaryOfferCalc = createRequire(import.meta.url)('../calc.js');
+
+  const scenarios = [
+    { ...SalaryOfferCalc.PRESET_SCENARIOS.rto, horizonMode: 'year1' },
+    { ...SalaryOfferCalc.PRESET_SCENARIOS.rto, horizonMode: 'avg3yr', signOnBMinor: 1000000 },
+    { ...SalaryOfferCalc.PRESET_SCENARIOS.rto, horizonMode: 'steady' },
+    { ...SalaryOfferCalc.PRESET_SCENARIOS.equity, horizonMode: 'steady' },
+    {
+      // Zero target rateA = 0
+      ...SalaryOfferCalc.PRESET_SCENARIOS.rto,
+      baseAnnualAMinor: 144000,
+      bonusAnnualAMinor: 0,
+      equityAnnualAMinor: 0,
+      benefitsAnnualAMinor: 0,
+      signOnAMinor: 0,
+      monthlyWorkCostAMinor: 12000,
+      bonusAnnualBMinor: 0,
+      equityAnnualBMinor: 0,
+      benefitsAnnualBMinor: 0,
+      signOnBMinor: 0,
+      monthlyWorkCostBMinor: 50000
+    },
+    {
+      // Negative target rateA < 0
+      ...SalaryOfferCalc.PRESET_SCENARIOS.rto,
+      baseAnnualAMinor: 50000,
+      bonusAnnualAMinor: 0,
+      equityAnnualAMinor: 0,
+      benefitsAnnualAMinor: 0,
+      signOnAMinor: 0,
+      monthlyWorkCostAMinor: 40000,
+      bonusAnnualBMinor: 0,
+      equityAnnualBMinor: 0,
+      benefitsAnnualBMinor: 0,
+      signOnBMinor: 0,
+      monthlyWorkCostBMinor: 80000
+    }
+  ];
+
+  for (const sc of scenarios) {
+    const solved = SalaryOfferCalc.calculateSalaryOffer(sc);
+    assert.equal(solved.ok, true);
+    const bStar = solved.breakEvenBaseMinorB;
+    const atStar = SalaryOfferCalc.calculateSalaryOffer({ ...sc, baseAnnualBMinor: bStar });
+    assert.equal(atStar.ok, true);
+    assert.ok(
+      atStar.trueHourlyMinorB >= atStar.trueHourlyMinorA,
+      `Expected trueHourlyB(${bStar})=${atStar.trueHourlyMinorB} >= ${atStar.trueHourlyMinorA}`
+    );
+    assert.equal(atStar.trueHourlyMinorB, solved.solvedTrueHourlyMinorB);
+
+    if (bStar > 0) {
+      const belowStar = SalaryOfferCalc.calculateSalaryOffer({ ...sc, baseAnnualBMinor: bStar - 1 });
+      assert.equal(belowStar.ok, true);
+      assert.ok(
+        belowStar.trueHourlyMinorB < belowStar.trueHourlyMinorA,
+        `Expected trueHourlyB(${bStar - 1})=${belowStar.trueHourlyMinorB} < ${belowStar.trueHourlyMinorA}`
+      );
+    }
+  }
+});
+
+test('domain input hygiene: Arabic-Indic & comma/dot decimal equivalence, grouping rejection & hash tamper defense', () => {
+  const SalaryOfferCalc = createRequire(import.meta.url)('../calc.js');
+
+  const dotRes = SalaryOfferCalc.calculateSalaryOffer({
+    baseAnnualA: '95000.50',
+    weeklyCommuteHoursB: '8.5',
+    ptoDaysA: '28'
+  });
+  const commaRes = SalaryOfferCalc.calculateSalaryOffer({
+    baseAnnualA: '95000,50',
+    weeklyCommuteHoursB: '8,5',
+    ptoDaysA: '28'
+  });
+  const easternArabicRes = SalaryOfferCalc.calculateSalaryOffer({
+    baseAnnualA: '٩٥٠٠٠٫٥٠',
+    weeklyCommuteHoursB: '٨٫٥',
+    ptoDaysA: '٢٨'
+  });
+  const extendedArabicRes = SalaryOfferCalc.calculateSalaryOffer({
+    baseAnnualA: '۹۵۰۰۰.۵۰',
+    weeklyCommuteHoursB: '۸.۵',
+    ptoDaysA: '۲۸'
+  });
+
+  for (const r of [dotRes, commaRes, easternArabicRes, extendedArabicRes]) {
+    assert.equal(r.ok, true);
+    assert.equal(r.trueHourlyMinorA, dotRes.trueHourlyMinorA);
+    assert.equal(r.trueHourlyMinorB, dotRes.trueHourlyMinorB);
+    assert.equal(r.breakEvenBaseMinorB, dotRes.breakEvenBaseMinorB);
+  }
+
+  // Reject thousands grouping & excess decimals (95,000 / 95.000 / 95٬000 / 1,234.50)
+  for (const [field, badVal] of [
+    ['baseAnnualA', '95,000'],
+    ['baseAnnualA', '95.000'],
+    ['baseAnnualA', '٩٥٬٠٠٠'],
+    ['baseAnnualB', '108,000.50'],
+    ['bonusAnnualA', '9500.125'],
+    ['monthlyWorkCostB', '-10'],
+    ['weeklyWorkHoursA', '40.25'],
+    ['ptoDaysB', '18.5']
+  ]) {
+    const check = SalaryOfferCalc.evaluateStrictRaw({ [field]: badVal });
+    assert.equal(check.ok, false, `Expected ${field}="${badVal}" to be rejected`);
+  }
+
+  // Scenario hash round-trip & tamper defense
+  const baseState = SalaryOfferCalc.normalizeStateRuntime({
+    ...SalaryOfferCalc.PRESET_SCENARIOS.equity,
+    currencySymbol: '€'
+  });
+  const hash = SalaryOfferCalc.encodeScenarioHash(baseState);
+  assert.ok(hash.startsWith('#s='));
+  assert.deepEqual(SalaryOfferCalc.parseScenarioHash(hash), baseState);
+  assert.equal(SalaryOfferCalc.parseScenarioHash('#s=corrupt|payload'), null);
+  assert.equal(SalaryOfferCalc.parseScenarioHash(hash.replace('%7C25%7C', '%7C290%7C')), null);
+});
+
+test('UI workbench integration: default-deny Share privacy, sign-after-rounding, and draft-safe partial helpers', () => {
+  const SalaryOfferCalc = createRequire(import.meta.url)('../calc.js');
+  let capturedCfg = null;
+  let mockDrafts = {};
+  let mockState = SalaryOfferCalc.normalizeStateRuntime(SalaryOfferCalc.PRESET_SCENARIOS.rto);
+  const mutations = [];
+  const mockEl = () => ({
+    textContent: '',
+    value: '',
+    disabled: false,
+    hidden: false,
+    dataset: {},
+    style: {},
+    classList: { toggle() {}, remove() {} },
+    setAttribute() {},
+    removeAttribute() {},
+    remove() {},
+    append() {},
+    closest() { return null; }
+  });
+  const nodes = {};
+  const ctx = {
+    document: {
+      title: 'Salary Offer',
+      getElementById: id => (nodes[id] ||= mockEl()),
+      querySelector: () => null,
+      createElement: () => mockEl()
+    },
+    location: { protocol: 'https:', origin: 'https://example.org', pathname: '/salary-offer/', hash: '' },
+    CalculatorKit: {
+      createStrictStateSchema: () => ({}),
+      mountCalculatorWorkbench: cfg => {
+        capturedCfg = cfg;
+        return {
+          getState: () => mockState,
+          getDrafts: () => mockDrafts,
+          getLang: () => 'en',
+          applyMutation: m => { mutations.push(m); },
+          applyExternalState: () => {},
+          showToast: () => {}
+        };
+      }
+    },
+    SalaryOfferCalc,
+    messages,
+    matchLanguage: () => 'en',
+    detectLanguage: () => 'en',
+    RELEASE: 'v001'
+  };
+  runInNewContext(read('app.js'), ctx);
+
+  // 1. Default-deny Share privacy: includePrivateScenario=false omits all personal numbers & #s= hash
+  const evalOut = capturedCfg.renderView({
+    state: mockState,
+    drafts: {},
+    hasDraftError: false,
+    t: messages.en
+  });
+  assert.equal(evalOut.actionsAllowed, true);
+
+  const pubShare = capturedCfg.buildSharePayload({
+    evalResult: evalOut,
+    state: mockState,
+    t: messages.en,
+    includePrivateScenario: false,
+    isShareAction: true
+  });
+  assert.equal(pubShare.url, 'https://example.org/salary-offer/');
+  assert.doesNotMatch(pubShare.copyText, /95,000|108,000|62\.38|#s=/);
+
+  const optInShare = capturedCfg.buildSharePayload({
+    evalResult: evalOut,
+    state: mockState,
+    t: messages.en,
+    includePrivateScenario: true,
+    isShareAction: true
+  });
+  assert.match(optInShare.url, /#s=/);
+  assert.match(optInShare.text, /62\.38/);
+
+  // 2. Sign-after-rounding: -0.50 net package renders −$0.50 (never $0 or +$1), and exact 0 delta renders $0.00 (never −$0.00)
+  const subDollarState = SalaryOfferCalc.normalizeStateRuntime({
+    ...SalaryOfferCalc.PRESET_SCENARIOS.rto,
+    baseAnnualAMinor: 1150,
+    bonusAnnualAMinor: 0,
+    equityAnnualAMinor: 0,
+    benefitsAnnualAMinor: 0,
+    signOnAMinor: 0,
+    monthlyWorkCostAMinor: 100
+  });
+  capturedCfg.renderView({
+    state: subDollarState,
+    drafts: {},
+    hasDraftError: false,
+    t: messages.en
+  });
+  assert.match(nodes.kpiNetHoursAOut.textContent, /^−\$0\.50\b/);
+
+  const tieState = SalaryOfferCalc.normalizeStateRuntime({
+    ...SalaryOfferCalc.PRESET_SCENARIOS.rto,
+    baseAnnualBMinor: 12213278
+  });
+  capturedCfg.renderView({
+    state: tieState,
+    drafts: {},
+    hasDraftError: false,
+    t: messages.en
+  });
+  assert.equal(nodes.trueHourlyDeltaOut.textContent, '$0.00/hr');
+
+  // 3. Partial helper buttons (#copyAtoBBtn, #applyBreakEvenBtn) block when unrelated drafts exist and use applyMutation when clean
+  mockDrafts = { ptoDaysA: '999' };
+  capturedCfg.renderView({
+    state: mockState,
+    drafts: mockDrafts,
+    hasDraftError: true,
+    t: messages.en
+  });
+  assert.equal(nodes.copyAtoBBtn.disabled, true);
+  assert.equal(nodes.applyBreakEvenBtn.disabled, true);
+  nodes.copyAtoBBtn.onclick();
+  nodes.applyBreakEvenBtn.onclick();
+  assert.equal(mutations.length, 0, 'Partial helper buttons must not mutate while invalid drafts exist');
+
+  mockDrafts = {};
+  capturedCfg.renderView({
+    state: mockState,
+    drafts: {},
+    hasDraftError: false,
+    t: messages.en
+  });
+  assert.equal(nodes.copyAtoBBtn.disabled, false);
+  assert.equal(nodes.applyBreakEvenBtn.disabled, false);
+  nodes.copyAtoBBtn.onclick();
+  assert.equal(mutations.length, 1);
+  assert.equal(mutations[0].patch.baseAnnualBMinor, mockState.baseAnnualAMinor);
+});

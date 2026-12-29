@@ -1,0 +1,58 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.0.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "SALARY-OFFER-AMOUNT-001: Unsigned 2-decimal minor-unit money up to 50,000,000.00 rejecting thousands grouping, negatives, and >2 decimals",
+      "regional": true
+    },
+    "baseAnnualBField": {
+      "kind": "field",
+      "basis": "SALARY-OFFER-FIELD-BASEB-001: Invalid baseAnnualB retracts trueHourlyMinorB and recovers cleanly",
+      "regional": true
+    },
+    "weeklyWorkHoursBField": {
+      "kind": "field",
+      "basis": "SALARY-OFFER-FIELD-HOURS-001: Weekly work hours accepts tenths 1.0..112.0 and retracts on <=0.9, excess decimals, or >168h physical week",
+      "regional": true
+    },
+    "ptoDaysBField": {
+      "kind": "field",
+      "basis": "SALARY-OFFER-FIELD-PTO-001: PTO days accepts integers 0..120 strictly below scheduled workdays/year and retracts on >= scheduledDaysYear",
+      "regional": true
+    },
+    "breakEvenWinnerBoundary": {
+      "kind": "boundary",
+      "basis": "SALARY-OFFER-BREAK-EVEN-12213278: Offer B crosses from Offer A winning (1) to exact tie (0) at 122,132.78 and Offer B winning (2) at 122,159.16",
+      "regional": true
+    },
+    "halfCentHourlyRoundingBoundary": {
+      "kind": "boundary",
+      "basis": "SALARY-OFFER-HALF-CENT-100010: Annual 100,010.00 over 2,000.00 active hours hits exact 50.005/hr HALF_UP midpoint",
+      "regional": true
+    },
+    "activeWorkdaysDenominator": {
+      "kind": "effectiveDenominator",
+      "basis": "SALARY-OFFER-EFFDENOM-001: Active workdays/year = 52 * workdaysPerWeek - ptoDaysA must stay >= 1 and never substitute 1 on zero or excess PTO",
+      "regional": true
+    }
+  }
+}

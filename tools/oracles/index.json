@@ -1,0 +1,908 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "salary-offer",
+  "cases": [
+    {
+      "id": "SO-01-DEFAULT-RTO-PAPER-RAISE-TRAP",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "global-salary-offer-v1",
+      "sourceRefs": [
+        "GLOBAL-CALC-POOL-salary-offer",
+        "salary-offer/tools/verify.mjs"
+      ],
+      "input": {
+        "horizonMode": "year1",
+        "workdaysPerWeek": "5",
+        "baseAnnualA": "95000",
+        "bonusAnnualA": "9500",
+        "equityAnnualA": "12000",
+        "benefitsAnnualA": "6500",
+        "signOnA": "0",
+        "ptoDaysA": "28",
+        "weeklyWorkHoursA": "40",
+        "weeklyCommuteHoursA": "2",
+        "monthlyWorkCostA": "120",
+        "baseAnnualB": "108000",
+        "bonusAnnualB": "15000",
+        "equityAnnualB": "18000",
+        "benefitsAnnualB": "4000",
+        "signOnB": "12000",
+        "ptoDaysB": "18",
+        "weeklyWorkHoursB": "46",
+        "weeklyCommuteHoursB": "8.5",
+        "monthlyWorkCostB": "550"
+      },
+      "expected": {
+        "scheduledDaysYear": "260",
+        "activeWorkdaysA": "232",
+        "activeWorkdaysB": "242",
+        "grossPackageMinorA": "12300000",
+        "netPackageMinorA": "12156000",
+        "annualWorkHoursHundredthsA": "185600",
+        "annualCommuteHoursHundredthsA": "9280",
+        "annualHoursHundredthsA": "194880",
+        "nominalHourlyMinorA": "5119",
+        "trueHourlyMinorA": "6238",
+        "ptoValueMinorA": "1023077",
+        "signOnIncludedMinorB": "1200000",
+        "grossPackageMinorB": "15700000",
+        "netPackageMinorB": "15040000",
+        "annualWorkHoursHundredthsB": "222640",
+        "annualCommuteHoursHundredthsB": "41140",
+        "annualHoursHundredthsB": "263780",
+        "nominalHourlyMinorB": "4851",
+        "trueHourlyMinorB": "5702",
+        "ptoValueMinorB": "747692",
+        "grossPackageDeltaMinor": "3400000",
+        "netPackageDeltaMinor": "2884000",
+        "trueHourlyDeltaMinor": "-536",
+        "trueHourlyDeltaTenthsPct": "-86",
+        "annualExtraHoursHundredths": "68900",
+        "extraWorkdays8hTenths": "861",
+        "winnerCode": "1",
+        "isPaperRaiseHourlyCut": true,
+        "breakEvenBaseMinorB": "12213278",
+        "baseGapMinorB": "1413278",
+        "solvedTrueHourlyMinorB": "6238"
+      },
+      "derivation": [
+        "Offer A: Gross = 95,000 + 9,500 + 12,000 + 6,500 = 123,000.00 (12,300,000 minor); Annual costs = 120 * 12 = 1,440.00 -> Net = 121,560.00 (12,156,000 minor)",
+        "Offer A hours: 260 - 28 = 232 active days (46.40 weeks) * 42.0 h/wk = 1,948.80 h (194,880 hundredths); True hourly A = round_half_up(1,215,600,000 / 194,880) = 6,238 cents (62.38/hr)",
+        "Offer B Year-1: Gross = 108,000 + 15,000 + 18,000 + 4,000 + 12,000 = 157,000.00; Costs = 550 * 12 = 6,600.00 -> Net = 150,400.00 (15,040,000 minor)",
+        "Offer B hours: 260 - 18 = 242 active days (48.40 weeks) * 54.5 h/wk = 2,637.80 h (263,780 hundredths, +689.00 h/yr = +86.1 8h days); True hourly B = round_half_up(1,504,000,000 / 263,780) = 5,702 cents (57.02/hr)",
+        "Paper raise trap: +34,000.00 gross package yet -5.36/hr (-8.6%) true hourly cut; exact break-even B base = ceil((2*6238 - 1)*263,780 / 200) - 4,240,000 = 16,453,278 - 4,240,000 = 12,213,278 minor (122,132.78)"
+      ]
+    },
+    {
+      "id": "SO-02-RTO-STEADY-STATE-YEAR2-NO-SIGNON",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "global-salary-offer-v1",
+      "sourceRefs": [
+        "GLOBAL-CALC-POOL-salary-offer"
+      ],
+      "input": {
+        "horizonMode": "steady",
+        "workdaysPerWeek": "5",
+        "baseAnnualA": "95000",
+        "bonusAnnualA": "9500",
+        "equityAnnualA": "12000",
+        "benefitsAnnualA": "6500",
+        "signOnA": "0",
+        "ptoDaysA": "28",
+        "weeklyWorkHoursA": "40",
+        "weeklyCommuteHoursA": "2",
+        "monthlyWorkCostA": "120",
+        "baseAnnualB": "108000",
+        "bonusAnnualB": "15000",
+        "equityAnnualB": "18000",
+        "benefitsAnnualB": "4000",
+        "signOnB": "12000",
+        "ptoDaysB": "18",
+        "weeklyWorkHoursB": "46",
+        "weeklyCommuteHoursB": "8.5",
+        "monthlyWorkCostB": "550"
+      },
+      "expected": {
+        "signOnIncludedMinorB": "0",
+        "grossPackageMinorB": "14500000",
+        "netPackageMinorB": "13840000",
+        "trueHourlyMinorA": "6238",
+        "trueHourlyMinorB": "5247",
+        "trueHourlyDeltaMinor": "-991",
+        "trueHourlyDeltaTenthsPct": "-159",
+        "winnerCode": "1",
+        "isPaperRaiseHourlyCut": true,
+        "breakEvenBaseMinorB": "13413278",
+        "baseGapMinorB": "2613278"
+      },
+      "derivation": [
+        "In Year 2+ steady state, one-time 12,000 sign-on is excluded (0), dropping Offer B Gross to 145,000.00 and Net to 138,400.00",
+        "True hourly B = round_half_up(1,384,000,000 / 263,780) = 5,247 cents (52.47/hr), widening the cut to -9.91/hr (-15.9%)",
+        "Break-even Offer B base rises by exact 12,000.00 to 134,132.78 (13,413,278 minor)"
+      ]
+    },
+    {
+      "id": "SO-03-RTO-3YR-AMORTIZED-SIGNON",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "global-salary-offer-v1",
+      "sourceRefs": [
+        "GLOBAL-CALC-POOL-salary-offer"
+      ],
+      "input": {
+        "horizonMode": "avg3yr",
+        "workdaysPerWeek": "5",
+        "baseAnnualA": "95000",
+        "bonusAnnualA": "9500",
+        "equityAnnualA": "12000",
+        "benefitsAnnualA": "6500",
+        "signOnA": "0",
+        "ptoDaysA": "28",
+        "weeklyWorkHoursA": "40",
+        "weeklyCommuteHoursA": "2",
+        "monthlyWorkCostA": "120",
+        "baseAnnualB": "108000",
+        "bonusAnnualB": "15000",
+        "equityAnnualB": "18000",
+        "benefitsAnnualB": "4000",
+        "signOnB": "10000",
+        "ptoDaysB": "18",
+        "weeklyWorkHoursB": "46",
+        "weeklyCommuteHoursB": "8.5",
+        "monthlyWorkCostB": "550"
+      },
+      "expected": {
+        "signOnIncludedMinorB": "333333",
+        "grossPackageMinorB": "14833333",
+        "netPackageMinorB": "14173333",
+        "trueHourlyMinorB": "5373",
+        "trueHourlyDeltaMinor": "-865",
+        "breakEvenBaseMinorB": "13079945"
+      },
+      "derivation": [
+        "3-year annualized sign-on = round_half_up(1,000,000 / 3) = 333,333 minor (3,333.33)",
+        "Offer B Net = 14,500,000 + 333,333 - 660,000 = 14,173,333 minor; True hourly B = round_half_up(1,417,333,300 / 263,780) = 5,373 cents (53.73/hr)",
+        "Break-even Offer B base = 16,453,278 - 3,373,333 = 13,079,945 minor (130,799.45)"
+      ]
+    },
+    {
+      "id": "SO-04-STARTUP-SIGNON-CLIFF-YEAR1-WIN",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "global-salary-offer-v1",
+      "sourceRefs": [
+        "GLOBAL-CALC-POOL-salary-offer"
+      ],
+      "input": {
+        "horizonMode": "year1",
+        "workdaysPerWeek": "5",
+        "baseAnnualA": "130000",
+        "bonusAnnualA": "19500",
+        "equityAnnualA": "10000",
+        "benefitsAnnualA": "8500",
+        "signOnA": "0",
+        "ptoDaysA": "25",
+        "weeklyWorkHoursA": "40",
+        "weeklyCommuteHoursA": "3",
+        "monthlyWorkCostA": "180",
+        "baseAnnualB": "118000",
+        "bonusAnnualB": "10000",
+        "equityAnnualB": "32000",
+        "benefitsAnnualB": "5000",
+        "signOnB": "38000",
+        "ptoDaysB": "20",
+        "weeklyWorkHoursB": "45",
+        "weeklyCommuteHoursB": "5",
+        "monthlyWorkCostB": "300"
+      },
+      "expected": {
+        "netPackageMinorA": "16584000",
+        "annualHoursHundredthsA": "202100",
+        "trueHourlyMinorA": "8206",
+        "netPackageMinorB": "19940000",
+        "annualHoursHundredthsB": "240000",
+        "trueHourlyMinorB": "8308",
+        "trueHourlyDeltaMinor": "102",
+        "trueHourlyDeltaTenthsPct": "12",
+        "winnerCode": "2",
+        "isPaperRaiseHourlyCut": false
+      },
+      "derivation": [
+        "Offer A: Net = 168,000 - 2,160 = 165,840 over (235/5)*43 = 2,021.00 h -> True hourly A = round_half_up(1,658,400,000 / 202,100) = 8,206 cents (82.06/hr)",
+        "Offer B Year-1 (with 38,000 sign-on): Net = 203,000 - 3,600 = 199,400 over (240/5)*50 = 2,400.00 h -> True hourly B = round_half_up(1,994,000,000 / 240,000) = 8,308 cents (83.08/hr)",
+        "Offer B wins Year 1 by +1.02/hr (+1.2%), winnerCode = 2"
+      ]
+    },
+    {
+      "id": "SO-05-STARTUP-SIGNON-CLIFF-STEADY-FLIP",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "global-salary-offer-v1",
+      "sourceRefs": [
+        "GLOBAL-CALC-POOL-salary-offer"
+      ],
+      "input": {
+        "horizonMode": "steady",
+        "workdaysPerWeek": "5",
+        "baseAnnualA": "130000",
+        "bonusAnnualA": "19500",
+        "equityAnnualA": "10000",
+        "benefitsAnnualA": "8500",
+        "signOnA": "0",
+        "ptoDaysA": "25",
+        "weeklyWorkHoursA": "40",
+        "weeklyCommuteHoursA": "3",
+        "monthlyWorkCostA": "180",
+        "baseAnnualB": "118000",
+        "bonusAnnualB": "10000",
+        "equityAnnualB": "32000",
+        "benefitsAnnualB": "5000",
+        "signOnB": "38000",
+        "ptoDaysB": "20",
+        "weeklyWorkHoursB": "45",
+        "weeklyCommuteHoursB": "5",
+        "monthlyWorkCostB": "300"
+      },
+      "expected": {
+        "trueHourlyMinorA": "8206",
+        "netPackageMinorB": "16140000",
+        "trueHourlyMinorB": "6725",
+        "trueHourlyDeltaMinor": "-1481",
+        "trueHourlyDeltaTenthsPct": "-180",
+        "winnerCode": "1",
+        "isPaperRaiseHourlyCut": false
+      },
+      "derivation": [
+        "In Year 2+ steady state without the 38,000 one-time sign-on, Offer B Net drops to 161,400.00 over 2,400.00 h = 67.25/hr exact",
+        "Winner flips from Offer B (+1.02/hr in Year 1) to Offer A (Offer B -14.81/hr, -18.0% in Year 2+)"
+      ]
+    },
+    {
+      "id": "SO-06-SAME-PAY-MORE-PTO-ZERO-COMMUTE",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "global-salary-offer-v1",
+      "sourceRefs": [
+        "GLOBAL-CALC-POOL-salary-offer"
+      ],
+      "input": {
+        "horizonMode": "steady",
+        "workdaysPerWeek": "5",
+        "baseAnnualA": "100000",
+        "bonusAnnualA": "10000",
+        "equityAnnualA": "0",
+        "benefitsAnnualA": "5000",
+        "signOnA": "0",
+        "ptoDaysA": "15",
+        "weeklyWorkHoursA": "40",
+        "weeklyCommuteHoursA": "7.5",
+        "monthlyWorkCostA": "400",
+        "baseAnnualB": "100000",
+        "bonusAnnualB": "10000",
+        "equityAnnualB": "0",
+        "benefitsAnnualB": "5000",
+        "signOnB": "0",
+        "ptoDaysB": "30",
+        "weeklyWorkHoursB": "40",
+        "weeklyCommuteHoursB": "0",
+        "monthlyWorkCostB": "60"
+      },
+      "expected": {
+        "grossPackageDeltaMinor": "0",
+        "netPackageMinorA": "11020000",
+        "annualHoursHundredthsA": "232750",
+        "trueHourlyMinorA": "4735",
+        "netPackageMinorB": "11428000",
+        "annualHoursHundredthsB": "184000",
+        "trueHourlyMinorB": "6211",
+        "trueHourlyDeltaMinor": "1476",
+        "trueHourlyDeltaTenthsPct": "312",
+        "annualExtraHoursHundredths": "-48750",
+        "winnerCode": "2"
+      },
+      "derivation": [
+        "Identical 115,000.00 gross package (grossPackageDeltaMinor = 0)",
+        "Offer A: 110,200.00 net / ((245/5)*47.5 = 2,327.50 h) = 47.35/hr; Offer B: 114,280.00 net / ((230/5)*40.0 = 1,840.00 h) = 62.11/hr",
+        "+15 PTO days, zero commute, and lower monthly costs produce a +14.76/hr (+31.2%) true hourly raise and save 487.50 h/yr"
+      ]
+    },
+    {
+      "id": "SO-07-FOUR-DAY-32H-VS-50H-BURNOUT",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "global-salary-offer-v1",
+      "sourceRefs": [
+        "GLOBAL-CALC-POOL-salary-offer"
+      ],
+      "input": {
+        "horizonMode": "steady",
+        "workdaysPerWeek": "5",
+        "baseAnnualA": "120000",
+        "bonusAnnualA": "12000",
+        "equityAnnualA": "0",
+        "benefitsAnnualA": "6000",
+        "signOnA": "0",
+        "ptoDaysA": "18",
+        "weeklyWorkHoursA": "50",
+        "weeklyCommuteHoursA": "6",
+        "monthlyWorkCostA": "420",
+        "baseAnnualB": "102000",
+        "bonusAnnualB": "8000",
+        "equityAnnualB": "0",
+        "benefitsAnnualB": "6000",
+        "signOnB": "0",
+        "ptoDaysB": "24",
+        "weeklyWorkHoursB": "32",
+        "weeklyCommuteHoursB": "1.5",
+        "monthlyWorkCostB": "110"
+      },
+      "expected": {
+        "grossPackageDeltaMinor": "-2200000",
+        "trueHourlyMinorA": "4906",
+        "trueHourlyMinorB": "7253",
+        "trueHourlyDeltaMinor": "2347",
+        "trueHourlyDeltaTenthsPct": "478",
+        "annualExtraHoursHundredths": "-112920",
+        "winnerCode": "2"
+      },
+      "derivation": [
+        "Offer A: 132,960.00 net / ((242/5)*56 = 2,710.40 h) = 49.06/hr",
+        "Offer B (85% base, 32h schedule): 114,680.00 net / ((236/5)*33.5 = 1,581.20 h) = 72.53/hr",
+        "Despite -22,000.00 lower gross pay, Offer B pays +23.47/hr (+47.8%) more per committed hour and reclaims 1,129.20 h/yr"
+      ]
+    },
+    {
+      "id": "SO-08-EXACT-HALF-CENT-MIDPOINT-ROUNDING",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "global-salary-offer-v1",
+      "sourceRefs": [
+        "GLOBAL-CALC-POOL-salary-offer"
+      ],
+      "input": {
+        "horizonMode": "steady",
+        "workdaysPerWeek": "5",
+        "baseAnnualA": "100010",
+        "bonusAnnualA": "0",
+        "equityAnnualA": "0",
+        "benefitsAnnualA": "0",
+        "signOnA": "0",
+        "ptoDaysA": "10",
+        "weeklyWorkHoursA": "40",
+        "weeklyCommuteHoursA": "0",
+        "monthlyWorkCostA": "0",
+        "baseAnnualB": "100009.99",
+        "bonusAnnualB": "0",
+        "equityAnnualB": "0",
+        "benefitsAnnualB": "0",
+        "signOnB": "0",
+        "ptoDaysB": "10",
+        "weeklyWorkHoursB": "40",
+        "weeklyCommuteHoursB": "0",
+        "monthlyWorkCostB": "0"
+      },
+      "expected": {
+        "annualHoursHundredthsA": "200000",
+        "annualHoursHundredthsB": "200000",
+        "trueHourlyMinorA": "5001",
+        "trueHourlyMinorB": "5000",
+        "trueHourlyDeltaMinor": "-1",
+        "winnerCode": "1",
+        "breakEvenBaseMinorB": "10001000",
+        "baseGapMinorB": "1"
+      },
+      "derivation": [
+        "260 - 10 = 250 active workdays = 50.00 weeks * 40.0 h/wk = 2,000.00 h (200,000 hundredths)",
+        "Offer A: 10,001,000 * 100 / 200,000 = 5,000.5 cents exact midpoint -> HALF_UP rounds to 5,001 cents (50.01/hr)",
+        "Offer B: 10,000,999 * 100 / 200,000 = 5,000.4995 cents -> HALF_UP rounds to 5,000 cents (50.00/hr); exact 1-cent base gap"
+      ]
+    },
+    {
+      "id": "SO-09-BREAK-EVEN-ROUNDTRIP-EXACT-TIE",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "global-salary-offer-v1",
+      "sourceRefs": [
+        "GLOBAL-CALC-POOL-salary-offer"
+      ],
+      "input": {
+        "horizonMode": "year1",
+        "workdaysPerWeek": "5",
+        "baseAnnualA": "95000",
+        "bonusAnnualA": "9500",
+        "equityAnnualA": "12000",
+        "benefitsAnnualA": "6500",
+        "signOnA": "0",
+        "ptoDaysA": "28",
+        "weeklyWorkHoursA": "40",
+        "weeklyCommuteHoursA": "2",
+        "monthlyWorkCostA": "120",
+        "baseAnnualB": "122132.78",
+        "bonusAnnualB": "15000",
+        "equityAnnualB": "18000",
+        "benefitsAnnualB": "4000",
+        "signOnB": "12000",
+        "ptoDaysB": "18",
+        "weeklyWorkHoursB": "46",
+        "weeklyCommuteHoursB": "8.5",
+        "monthlyWorkCostB": "550"
+      },
+      "expected": {
+        "trueHourlyMinorA": "6238",
+        "trueHourlyMinorB": "6238",
+        "trueHourlyDeltaMinor": "0",
+        "winnerCode": "0",
+        "isPaperRaiseHourlyCut": false,
+        "breakEvenBaseMinorB": "12213278",
+        "baseGapMinorB": "0",
+        "solvedTrueHourlyMinorB": "6238"
+      },
+      "derivation": [
+        "Substituting breakEvenBaseB = 122,132.78 into SO-01 gives netPackageMinorB = 16,453,278",
+        "1,645,327,800 / 263,780 = 6,237 + 131,940 / 263,780 (2 * 131,940 = 263,880 >= 263,780) -> rounds HALF_UP to 6,238 cents exact tie (winnerCode = 0)"
+      ]
+    },
+    {
+      "id": "SO-10-NON-FIVE-DAY-WEEK-EXACT-HUNDREDTHS-HOURS",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "global-salary-offer-v1",
+      "sourceRefs": [
+        "GLOBAL-CALC-POOL-salary-offer"
+      ],
+      "input": {
+        "horizonMode": "steady",
+        "workdaysPerWeek": "6",
+        "baseAnnualA": "78000",
+        "bonusAnnualA": "0",
+        "equityAnnualA": "0",
+        "benefitsAnnualA": "0",
+        "signOnA": "0",
+        "ptoDaysA": "12",
+        "weeklyWorkHoursA": "48",
+        "weeklyCommuteHoursA": "6",
+        "monthlyWorkCostA": "200",
+        "baseAnnualB": "84000",
+        "bonusAnnualB": "0",
+        "equityAnnualB": "0",
+        "benefitsAnnualB": "0",
+        "signOnB": "0",
+        "ptoDaysB": "25",
+        "weeklyWorkHoursB": "48",
+        "weeklyCommuteHoursB": "0",
+        "monthlyWorkCostB": "0"
+      },
+      "expected": {
+        "scheduledDaysYear": "312",
+        "activeWorkdaysA": "300",
+        "activeWorkdaysB": "287",
+        "annualHoursHundredthsA": "270000",
+        "ptoValueMinorA": "300000",
+        "trueHourlyMinorA": "2800",
+        "annualHoursHundredthsB": "229600",
+        "trueHourlyMinorB": "3659",
+        "winnerCode": "2"
+      },
+      "derivation": [
+        "6-day workweek -> 312 scheduled days/yr; Offer A: 300 active days (50 wks) * 54 h/wk = 2,700.00 h; PTO value = 78,000 * 12 / 312 = 3,000.00; Net 75,600 / 2,700 = 28.00/hr",
+        "Offer B: 287 active days * (48.0 / 6) = 2,296.00 h exact; 84,000 / 2,296 = 36.58536... -> 36.59/hr (3,659 cents)"
+      ]
+    },
+    {
+      "id": "SO-11-NEGATIVE-NET-PACKAGE-HIGH-EXPENSES",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "global-salary-offer-v1",
+      "sourceRefs": [
+        "GLOBAL-CALC-POOL-salary-offer"
+      ],
+      "input": {
+        "horizonMode": "year1",
+        "workdaysPerWeek": "5",
+        "baseAnnualA": "18000",
+        "bonusAnnualA": "0",
+        "equityAnnualA": "0",
+        "benefitsAnnualA": "0",
+        "signOnA": "0",
+        "ptoDaysA": "10",
+        "weeklyWorkHoursA": "20",
+        "weeklyCommuteHoursA": "0",
+        "monthlyWorkCostA": "200",
+        "baseAnnualB": "6000",
+        "bonusAnnualB": "0",
+        "equityAnnualB": "0",
+        "benefitsAnnualB": "0",
+        "signOnB": "0",
+        "ptoDaysB": "10",
+        "weeklyWorkHoursB": "20",
+        "weeklyCommuteHoursB": "5",
+        "monthlyWorkCostB": "750"
+      },
+      "expected": {
+        "netPackageMinorA": "1560000",
+        "trueHourlyMinorA": "1560",
+        "netPackageMinorB": "-300000",
+        "isNegativeNetB": true,
+        "annualHoursHundredthsB": "125000",
+        "trueHourlyMinorB": "-240",
+        "trueHourlyDeltaMinor": "-1800",
+        "winnerCode": "1",
+        "breakEvenBaseMinorB": "2849375"
+      },
+      "derivation": [
+        "Offer A: (18,000 - 2,400) / 1,000 h = 15.60/hr (1,560 cents)",
+        "Offer B: 6,000 - 750*12 (9,000) = -3,000.00 (-300,000 minor, isNegativeNetB = true) over 1,250.00 h = -2.40/hr (-240 cents)",
+        "Break-even B base = ceil(3119 * 125,000 / 200) - (-900,000) = 1,949,375 + 900,000 = 2,849,375 minor (28,493.75)"
+      ]
+    },
+    {
+      "id": "SO-12-SUB-UNIT-CENTS-AND-ZERO-BASE-EQUITY-HEAVY",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "global-salary-offer-v1",
+      "sourceRefs": [
+        "GLOBAL-CALC-POOL-salary-offer"
+      ],
+      "input": {
+        "horizonMode": "year1",
+        "workdaysPerWeek": "5",
+        "baseAnnualA": "60000.50",
+        "bonusAnnualA": "0",
+        "equityAnnualA": "0",
+        "benefitsAnnualA": "0",
+        "signOnA": "0",
+        "ptoDaysA": "10",
+        "weeklyWorkHoursA": "40",
+        "weeklyCommuteHoursA": "0",
+        "monthlyWorkCostA": "125.25",
+        "baseAnnualB": "40000.25",
+        "bonusAnnualB": "25000.75",
+        "equityAnnualB": "50000",
+        "benefitsAnnualB": "0",
+        "signOnB": "0",
+        "ptoDaysB": "10",
+        "weeklyWorkHoursB": "40",
+        "weeklyCommuteHoursB": "0",
+        "monthlyWorkCostB": "0"
+      },
+      "expected": {
+        "netPackageMinorA": "5849750",
+        "trueHourlyMinorA": "2925",
+        "grossPackageMinorB": "11500100",
+        "trueHourlyMinorB": "5750",
+        "winnerCode": "2",
+        "breakEvenBaseMinorB": "0",
+        "baseGapMinorB": "-4000025"
+      },
+      "derivation": [
+        "Offer A: 60,000.50 - 12 * 125.25 (1,503.00) = 58,497.50 over 2,000.00 h = 29.24875 -> 29.25/hr (2,925 cents)",
+        "Offer B non-base comp = 25,000.75 + 50,000.00 = 75,000.75 (37.50/hr alone >= 29.25/hr) -> breakEvenBaseMinorB clamps cleanly to 0",
+        "Offer B total = 115,001.00 / 2,000.00 h = 57.5005 -> 57.50/hr (5,750 cents)"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "SALARY-OFFER-AMOUNT-001: Unsigned 2-decimal minor-unit money up to 50,000,000.00 rejecting thousands grouping, negatives, and >2 decimals",
+      "digits": 2,
+      "decimal": ".",
+      "allowGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "5000000000",
+      "grouped": [
+        "95,000",
+        null
+      ],
+      "extra": [
+        [
+          "95000",
+          9500000
+        ],
+        [
+          "95000.5",
+          9500050
+        ],
+        [
+          "95000.50",
+          9500050
+        ],
+        [
+          "95.000",
+          null
+        ],
+        [
+          "95000.555",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "50000000",
+          5000000000
+        ],
+        [
+          "50000000.01",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "baseAnnualBField": {
+        "basis": "SALARY-OFFER-FIELD-BASEB-001: Invalid baseAnnualB retracts trueHourlyMinorB and recovers cleanly",
+        "field": "baseAnnualB",
+        "outputId": "trueHourlyMinorB",
+        "valid": [
+          "108000",
+          5702
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "108,000",
+            null
+          ],
+          [
+            "108.000",
+            null
+          ],
+          [
+            "50000000.01",
+            null
+          ],
+          [
+            "0",
+            1607
+          ],
+          [
+            "122132.78",
+            6238
+          ]
+        ]
+      },
+      "weeklyWorkHoursBField": {
+        "basis": "SALARY-OFFER-FIELD-HOURS-001: Weekly work hours accepts tenths 1.0..112.0 and retracts on <=0.9, excess decimals, or >168h physical week",
+        "field": "weeklyWorkHoursB",
+        "outputId": "weeklyTotalHoursTenthsB",
+        "valid": [
+          "46",
+          545
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "0",
+            null
+          ],
+          [
+            "0.9",
+            null
+          ],
+          [
+            "-5",
+            null
+          ],
+          [
+            "46.25",
+            null
+          ],
+          [
+            "112.1",
+            null
+          ],
+          [
+            {
+              "weeklyWorkHoursB": "112",
+              "weeklyCommuteHoursB": "56"
+            },
+            1680
+          ]
+        ]
+      },
+      "ptoDaysBField": {
+        "basis": "SALARY-OFFER-FIELD-PTO-001: PTO days accepts integers 0..120 strictly below scheduled workdays/year and retracts on >= scheduledDaysYear",
+        "field": "ptoDaysB",
+        "outputId": "activeWorkdaysB",
+        "valid": [
+          "18",
+          242
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "18.5",
+            null
+          ],
+          [
+            "121",
+            null
+          ],
+          [
+            {
+              "workdaysPerWeek": "2",
+              "ptoDaysB": "104"
+            },
+            null
+          ],
+          [
+            {
+              "workdaysPerWeek": "2",
+              "ptoDaysB": "103"
+            },
+            1
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "breakEvenWinnerBoundary": {
+        "basis": "SALARY-OFFER-BREAK-EVEN-12213278: Offer B crosses from Offer A winning (1) to exact tie (0) at 122,132.78 and Offer B winning (2) at 122,159.16",
+        "field": "baseAnnualB",
+        "outputId": "winnerCode",
+        "before": [
+          "122132.77",
+          1
+        ],
+        "at": [
+          "122132.78",
+          0
+        ],
+        "after": [
+          "122159.16",
+          2
+        ]
+      },
+      "halfCentHourlyRoundingBoundary": {
+        "basis": "SALARY-OFFER-HALF-CENT-100010: Annual 100,010.00 over 2,000.00 active hours hits exact 50.005/hr HALF_UP midpoint",
+        "field": "baseAnnualA",
+        "outputId": "trueHourlyMinorA",
+        "before": [
+          {
+            "horizonMode": "steady",
+            "workdaysPerWeek": "5",
+            "baseAnnualA": "100009.99",
+            "bonusAnnualA": "0",
+            "equityAnnualA": "0",
+            "benefitsAnnualA": "0",
+            "signOnA": "0",
+            "ptoDaysA": "10",
+            "weeklyWorkHoursA": "40",
+            "weeklyCommuteHoursA": "0",
+            "monthlyWorkCostA": "0"
+          },
+          5000
+        ],
+        "at": [
+          {
+            "horizonMode": "steady",
+            "workdaysPerWeek": "5",
+            "baseAnnualA": "100010",
+            "bonusAnnualA": "0",
+            "equityAnnualA": "0",
+            "benefitsAnnualA": "0",
+            "signOnA": "0",
+            "ptoDaysA": "10",
+            "weeklyWorkHoursA": "40",
+            "weeklyCommuteHoursA": "0",
+            "monthlyWorkCostA": "0"
+          },
+          5001
+        ],
+        "after": [
+          {
+            "horizonMode": "steady",
+            "workdaysPerWeek": "5",
+            "baseAnnualA": "100010.01",
+            "bonusAnnualA": "0",
+            "equityAnnualA": "0",
+            "benefitsAnnualA": "0",
+            "signOnA": "0",
+            "ptoDaysA": "10",
+            "weeklyWorkHoursA": "40",
+            "weeklyCommuteHoursA": "0",
+            "monthlyWorkCostA": "0"
+          },
+          5001
+        ]
+      }
+    },
+    "effectiveDenominators": {
+      "activeWorkdaysDenominator": {
+        "basis": "SALARY-OFFER-EFFDENOM-001: Active workdays/year = 52 * workdaysPerWeek - ptoDaysA must stay >= 1 and never substitute 1 on zero or excess PTO",
+        "outputId": "trueHourlyMinorA",
+        "unit": 1,
+        "scenarios": {
+          "normal": {
+            "input": {
+              "workdaysPerWeek": "1",
+              "ptoDaysA": "2",
+              "baseAnnualA": "50000",
+              "bonusAnnualA": "0",
+              "equityAnnualA": "0",
+              "benefitsAnnualA": "0",
+              "signOnA": "0",
+              "weeklyWorkHoursA": "10",
+              "weeklyCommuteHoursA": "0",
+              "monthlyWorkCostA": "0"
+            },
+            "denominator": 50,
+            "result": 10000
+          },
+          "last": {
+            "input": {
+              "workdaysPerWeek": "1",
+              "ptoDaysA": "51",
+              "baseAnnualA": "1000",
+              "bonusAnnualA": "0",
+              "equityAnnualA": "0",
+              "benefitsAnnualA": "0",
+              "signOnA": "0",
+              "weeklyWorkHoursA": "10",
+              "weeklyCommuteHoursA": "0",
+              "monthlyWorkCostA": "0"
+            },
+            "denominator": 1,
+            "result": 10000
+          },
+          "zero": {
+            "input": {
+              "workdaysPerWeek": "1",
+              "ptoDaysA": "52"
+            },
+            "denominator": 0
+          },
+          "excess": {
+            "input": {
+              "workdaysPerWeek": "1",
+              "ptoDaysA": "60"
+            },
+            "denominator": -8
+          },
+          "shortened": {
+            "input": {
+              "workdaysPerWeek": "2",
+              "ptoDaysA": "104"
+            },
+            "denominator": 0
+          },
+          "zeroNumerator": {
+            "input": {
+              "workdaysPerWeek": "5",
+              "ptoDaysA": "20",
+              "baseAnnualA": "0",
+              "bonusAnnualA": "0",
+              "equityAnnualA": "0",
+              "benefitsAnnualA": "0",
+              "signOnA": "0",
+              "monthlyWorkCostA": "0"
+            },
+            "denominator": 240,
+            "result": 0
+          }
+        }
+      }
+    }
+  }
+}

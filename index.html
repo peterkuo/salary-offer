@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="salary-offer — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Salary Offer — offline side-by-side job offer total compensation, PTO, commuting, work cost, true effective hourly pay comparator, and exact break-even base solver.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="salary-offer">
-  <meta property="og:description" content="salary-offer — a simple offline counter for phones, tablets and desktops.">
-  <title>salary-offer</title>
+  <meta property="og:title" content="Salary Offer — Total Comp &amp; True Hourly">
+  <meta property="og:description" content="Compare two job offers side by side on net total compensation, PTO, commute hours, work costs, true effective hourly pay, and exact break-even base salary.">
+  <title>Salary Offer — Total Comp &amp; True Hourly</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,9 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,28 +28,327 @@
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">salary-offer</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <svg class="brand-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M5 7h14"/><path d="m5 7-3 6h6z"/><path d="m19 7-3 6h6z"/><path d="M8 21h8"/></svg>
+          <strong id="appTitle">Salary Offer — Total Comp &amp; True Hourly</strong>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <button id="undoStepBtn" type="button" class="icon-btn" aria-label="Undo" disabled>↶</button>
+        <button id="redoStepBtn" type="button" class="icon-btn" aria-label="Redo" disabled>↷</button>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div id="storageBanner" class="storage-banner" role="status" hidden>
+      <span data-text="storageRecoveryMsg">Saved settings use a newer or unreadable format. Running on safe defaults.</span>
+      <button id="recoverStorageBtn" type="button" class="btn-ghost" data-text="storageRecoverBtn">Reset saved data</button>
+    </div>
+
+    <div id="errorBanner" class="storage-banner" role="alert" hidden>
+      <span data-text="errorRecovery">Unexpected error. Reset inputs or reload.</span>
+      <button id="errorReset" type="button" class="btn-ghost" data-text="reset">Reset</button>
+    </div>
+
+    <div class="workbench-grid">
+      <div class="results-col">
+        <section class="card hero-card" aria-live="polite">
+          <div class="hero-head">
+            <span class="label" data-text="heroLabel">True Hourly Delta (Offer B vs A)</span>
+            <span id="statusPill" class="status-pill" data-status="warn">Offer A wins · Paper raise trap</span>
+          </div>
+
+          <div class="hero-metric">
+            <output id="trueHourlyDeltaOut" dir="ltr">−$5.36/hr</output>
+            <span id="packageDeltaInlineOut" class="sub-metric num" dir="ltr">Net pkg: +$28,840/yr · Gross: +$34,000/yr</span>
+          </div>
+
+          <div class="compare-bars" aria-hidden="true">
+            <div class="bar-row">
+              <span class="bar-label" data-text="offerAShort">Offer A</span>
+              <div class="bar-track"><span id="barOfferAFill" class="bar-fill bar-offer-a" style="width:100%"></span></div>
+              <span class="bar-meta num" dir="ltr">
+                <strong id="barOfferAVal">$62.38/hr</strong>
+                <small id="barNominalAVal">Base $51.19/hr</small>
+              </span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-label" data-text="offerBShort">Offer B</span>
+              <div class="bar-track"><span id="barOfferBFill" class="bar-fill bar-offer-b" style="width:91.4%"></span></div>
+              <span class="bar-meta num" dir="ltr">
+                <strong id="barOfferBVal">$57.02/hr</strong>
+                <small id="barNominalBVal">Base $48.51/hr</small>
+              </span>
+            </div>
+          </div>
+
+          <div class="hero-foot-grid">
+            <div class="foot-cell">
+              <span class="muted" data-text="kpiNetHoursALabel">Offer A Net · Time</span>
+              <strong id="kpiNetHoursAOut" class="num" dir="ltr">$121,560 · 1,948.8 h/yr</strong>
+            </div>
+            <div class="foot-cell">
+              <span class="muted" data-text="kpiNetHoursBLabel">Offer B Net · Time</span>
+              <strong id="kpiNetHoursBOut" class="num" dir="ltr">$150,400 · 2,637.8 h/yr</strong>
+            </div>
+            <div class="foot-cell">
+              <span class="muted" data-text="kpiTimeDeltaLabel">Annual Time Delta (B − A)</span>
+              <strong id="kpiTimeDeltaOut" class="num" dir="ltr">+689.0 h/yr (+86.1 × 8h d)</strong>
+            </div>
+            <div class="foot-cell">
+              <span class="muted" data-text="kpiPtoValueLabel">Paid PTO Value (A / B)</span>
+              <strong id="kpiPtoValueOut" class="num" dir="ltr">$10,230.77 vs $7,476.92</strong>
+            </div>
+          </div>
+
+          <p id="insightBanner" class="insight-banner" data-tone="warn"></p>
+        </section>
+
+        <section class="card solver-card">
+          <div class="hero-head">
+            <h2 class="card-title" data-text="solverCardTitle">Offer B Break-Even Base Solver</h2>
+            <span id="solverBadge" class="status-pill" data-status="warn">+$14,132.78 base needed</span>
+          </div>
+
+          <div class="breakdown-grid">
+            <div class="bd-cell">
+              <span data-text="solverBreakEvenLabel">Break-Even Offer B Base</span>
+              <strong id="solverBreakEvenOut" class="num accent-text" dir="ltr">$122,132.78</strong>
+            </div>
+            <div class="bd-cell">
+              <span data-text="solverGapLabel">Base Gap vs Offer B</span>
+              <strong id="solverGapOut" class="num" dir="ltr">+$14,132.78</strong>
+            </div>
+            <div class="bd-cell">
+              <span data-text="solverVerifiedLabel">Verified Offer B Rate</span>
+              <strong id="solverVerifiedOut" class="num" dir="ltr">$62.38/hr</strong>
+            </div>
+            <div class="bd-cell">
+              <span data-text="solverSignOnLabel">Sign-On Counted (A / B)</span>
+              <strong id="solverSignOnOut" class="num" dir="ltr">$0 / $12,000</strong>
+            </div>
+          </div>
+
+          <button id="applyBreakEvenBtn" type="button" class="apply-solved-btn">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            <span data-text="applyBreakEvenBtn">Apply break-even base to Offer B</span>
+          </button>
+
+          <p class="statutory-bar" data-text="formulaRuleBar">Exact BigInt minor-cent &amp; 1/100-hour rational arithmetic · HALF_UP rate · CEIL break-even solver</p>
+          <div class="trace-meta" dir="ltr">
+            <span data-text="traceLabel">Formula model:</span>
+            <code id="traceRuleVal">global-salary-offer-v1 · 2000-01-01</code>
+          </div>
+
+          <button id="shareIncludeScenarioBtn" type="button" class="privacy-optin-btn" aria-pressed="false">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span data-text="shareIncludeScenarioLabel">Include my offer figures &amp; hours in shared link</span>
+          </button>
+
+          <div class="action-row">
+            <button id="shareBtn" type="button" class="btn-primary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg>
+              <span data-text="shareResultBtn">Share</span>
+            </button>
+            <button id="copySummary" type="button" class="btn-secondary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span data-text="copySummary">Copy Comparison</span>
+            </button>
+            <button id="exportCsvBtn" type="button" class="btn-ghost" data-text="exportCsvBtn">CSV</button>
+            <button id="printBtn" type="button" class="btn-ghost" data-text="printBtn">Print</button>
+            <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+          </div>
+
+          <div id="copyFallbackBox" class="copy-fallback" hidden>
+            <div class="copy-fallback-head">
+              <label for="copyFallbackArea" data-text="copyManualHint">Select and copy the comparison:</label>
+              <button id="closeCopyFallbackBtn" type="button" class="btn-ghost" data-text="close">Close</button>
+            </div>
+            <textarea id="copyFallbackArea" rows="4" readonly></textarea>
+          </div>
+
+          <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+        </section>
+      </div>
+
+      <div class="controls-col">
+        <section class="card controls-card">
+          <div class="preset-grid" role="group" aria-label="Quick Scenarios">
+            <button id="presetRtoBtn" type="button" class="preset-btn" data-scenario="rto" aria-pressed="true" data-text="presetRto">Pay Raise vs RTO</button>
+            <button id="presetEquityBtn" type="button" class="preset-btn" data-scenario="equity" aria-pressed="false" data-text="presetEquity">Sign-On Cliff</button>
+            <button id="presetVacationBtn" type="button" class="preset-btn" data-scenario="vacation" aria-pressed="false" data-text="presetVacation">Same Pay · +PTO</button>
+            <button id="presetFourdayBtn" type="button" class="preset-btn" data-scenario="fourday" aria-pressed="false" data-text="presetFourday">32h vs 50h Week</button>
+          </div>
+
+          <div class="basis-block">
+            <div class="basis-bar">
+              <div class="seg-row-3" role="group" aria-label="Horizon">
+                <button type="button" class="seg-btn" data-horizon-mode="year1" aria-pressed="true" data-text="horizonYear1">Year 1 (Sign-on)</button>
+                <button type="button" class="seg-btn" data-horizon-mode="avg3yr" aria-pressed="false" data-text="horizonAvg3Yr">3-Yr Avg</button>
+                <button type="button" class="seg-btn" data-horizon-mode="steady" aria-pressed="false" data-text="horizonSteady">Year 2+ Steady</button>
+              </div>
+              <div class="workdays-box">
+                <input size="1" id="workdaysPerWeek" type="text" inputmode="numeric" autocomplete="off" dir="ltr" aria-label="Scheduled workdays per week (1 to 7)" data-kind="int" data-min="1" data-max="7" value="5">
+                <label for="workdaysPerWeek" class="unit-chip" data-text="workdaysShort">d/wk</label>
+              </div>
+              <select id="currencySelect" aria-label="Display currency symbol" dir="ltr">
+                <option value="$">$</option>
+                <option value="€">€</option>
+                <option value="£">£</option>
+                <option value="¥">¥</option>
+                <option value="NT$">NT$</option>
+                <option value="₩">₩</option>
+                <option value="₹">₹</option>
+                <option value="" data-text="currencyNone">No symbol</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="matrix-head">
+            <div class="matrix-head-lead">
+              <span class="label" data-text="colMetricHeader">Component (same basis)</span>
+              <button id="copyAtoBBtn" type="button" class="copy-ab-btn" aria-label="Copy Offer A values into Offer B">
+                <span data-text="copyAtoBBtn">A → B</span>
+              </button>
+            </div>
+            <div class="col-badge col-badge-a" data-text="offerAShort">Offer A</div>
+            <div class="col-badge col-badge-b" data-text="offerBShort">Offer B</div>
+          </div>
+
+          <div class="offer-matrix">
+            <div class="matrix-row">
+              <label for="baseAnnualA" class="row-label" data-text="rowBaseLabel">Base salary (/yr)</label>
+              <div class="cell-wrap" data-col="A">
+                <input size="1" id="baseAnnualA" type="text" inputmode="decimal" autocomplete="off" dir="ltr" data-kind="money" data-min="0" data-max="50000000" value="95000">
+              </div>
+              <div class="cell-wrap" data-col="B">
+                <input size="1" id="baseAnnualB" type="text" inputmode="decimal" autocomplete="off" dir="ltr" data-kind="money" data-min="0" data-max="50000000" value="108000">
+              </div>
+            </div>
+
+            <div class="matrix-row">
+              <label for="bonusAnnualA" class="row-label" data-text="rowBonusLabel">Annual bonus (/yr)</label>
+              <div class="cell-wrap" data-col="A">
+                <input size="1" id="bonusAnnualA" type="text" inputmode="decimal" autocomplete="off" dir="ltr" data-kind="money" data-min="0" data-max="50000000" value="9500">
+              </div>
+              <div class="cell-wrap" data-col="B">
+                <input size="1" id="bonusAnnualB" type="text" inputmode="decimal" autocomplete="off" dir="ltr" data-kind="money" data-min="0" data-max="50000000" value="15000">
+              </div>
+            </div>
+
+            <div class="matrix-row">
+              <label for="equityAnnualA" class="row-label" data-text="rowEquityLabel">Equity / RSU (/yr)</label>
+              <div class="cell-wrap" data-col="A">
+                <input size="1" id="equityAnnualA" type="text" inputmode="decimal" autocomplete="off" dir="ltr" data-kind="money" data-min="0" data-max="50000000" value="12000">
+              </div>
+              <div class="cell-wrap" data-col="B">
+                <input size="1" id="equityAnnualB" type="text" inputmode="decimal" autocomplete="off" dir="ltr" data-kind="money" data-min="0" data-max="50000000" value="18000">
+              </div>
+            </div>
+
+            <div class="matrix-row">
+              <label for="benefitsAnnualA" class="row-label" data-text="rowBenefitsLabel">Benefits &amp; match (/yr)</label>
+              <div class="cell-wrap" data-col="A">
+                <input size="1" id="benefitsAnnualA" type="text" inputmode="decimal" autocomplete="off" dir="ltr" data-kind="money" data-min="0" data-max="50000000" value="6500">
+              </div>
+              <div class="cell-wrap" data-col="B">
+                <input size="1" id="benefitsAnnualB" type="text" inputmode="decimal" autocomplete="off" dir="ltr" data-kind="money" data-min="0" data-max="50000000" value="4000">
+              </div>
+            </div>
+
+            <div class="matrix-row">
+              <label for="signOnA" class="row-label" data-text="rowSignOnLabel">Sign-on bonus (1×)</label>
+              <div class="cell-wrap" data-col="A">
+                <input size="1" id="signOnA" type="text" inputmode="decimal" autocomplete="off" dir="ltr" data-kind="money" data-min="0" data-max="50000000" value="0">
+              </div>
+              <div class="cell-wrap" data-col="B">
+                <input size="1" id="signOnB" type="text" inputmode="decimal" autocomplete="off" dir="ltr" data-kind="money" data-min="0" data-max="50000000" value="12000">
+              </div>
+            </div>
+
+            <div class="matrix-row">
+              <label for="ptoDaysA" class="row-label" data-text="rowPtoLabel">Paid PTO + holidays (d)</label>
+              <div class="cell-wrap" data-col="A">
+                <input size="1" id="ptoDaysA" type="text" inputmode="numeric" autocomplete="off" dir="ltr" data-kind="int" data-min="0" data-max="120" value="28">
+              </div>
+              <div class="cell-wrap" data-col="B">
+                <input size="1" id="ptoDaysB" type="text" inputmode="numeric" autocomplete="off" dir="ltr" data-kind="int" data-min="0" data-max="120" value="18">
+              </div>
+            </div>
+
+            <div class="matrix-row">
+              <label for="weeklyWorkHoursA" class="row-label" data-text="rowWorkHoursLabel">Work hours (h/wk)</label>
+              <div class="cell-wrap" data-col="A">
+                <input size="1" id="weeklyWorkHoursA" type="text" inputmode="decimal" autocomplete="off" dir="ltr" data-kind="tenths" data-min="1" data-max="112" value="40">
+              </div>
+              <div class="cell-wrap" data-col="B">
+                <input size="1" id="weeklyWorkHoursB" type="text" inputmode="decimal" autocomplete="off" dir="ltr" data-kind="tenths" data-min="1" data-max="112" value="46">
+              </div>
+            </div>
+
+            <div class="matrix-row">
+              <label for="weeklyCommuteHoursA" class="row-label" data-text="rowCommuteHoursLabel">Commute (h/wk)</label>
+              <div class="cell-wrap" data-col="A">
+                <input size="1" id="weeklyCommuteHoursA" type="text" inputmode="decimal" autocomplete="off" dir="ltr" data-kind="tenths" data-min="0" data-max="56" value="2">
+              </div>
+              <div class="cell-wrap" data-col="B">
+                <input size="1" id="weeklyCommuteHoursB" type="text" inputmode="decimal" autocomplete="off" dir="ltr" data-kind="tenths" data-min="0" data-max="56" value="8.5">
+              </div>
+            </div>
+
+            <div class="matrix-row">
+              <label for="monthlyWorkCostA" class="row-label" data-text="rowMonthlyCostLabel">Work costs (/mo)</label>
+              <div class="cell-wrap" data-col="A">
+                <input size="1" id="monthlyWorkCostA" type="text" inputmode="decimal" autocomplete="off" dir="ltr" data-kind="money" data-min="0" data-max="1000000" value="120">
+              </div>
+              <div class="cell-wrap" data-col="B">
+                <input size="1" id="monthlyWorkCostB" type="text" inputmode="decimal" autocomplete="off" dir="ltr" data-kind="money" data-min="0" data-max="1000000" value="550">
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
     <form method="dialog">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+
     <div class="lang-row">
       <label for="language" data-text="language">Language</label>
       <select id="language" aria-label="Language"></select>
     </div>
-    <button id="share" type="button" data-text="share">Share</button>
+
+    <button id="share" type="button" class="share-top-btn">
+      <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg>
+      <span data-text="share">Share</span>
+    </button>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">How Total Package &amp; True Hourly Pay Are Compared</h3>
+      <p data-text="rulesBody"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="solverHelpHeading">Exact Offer B Break-Even Base Solver</h3>
+      <p data-text="solverHelpBody"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="scopeHeading">Currency-Agnostic Footing &amp; Default-Deny Privacy</h3>
+      <p data-text="scopeBody"></p>
+    </section>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -68,6 +370,7 @@
     <h3>Android</h3>
     <p data-text="installAndroid"></p>
     <!-- /web:install -->
+
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
@@ -77,6 +380,10 @@
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
 </body>
 </html>
