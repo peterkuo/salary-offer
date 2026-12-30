@@ -15,7 +15,70 @@ import {
   parseFieldInput
 } from './engine.mjs';
 
-export const UI_RUNTIME_VERSION = '1.1.0';
+export const UI_RUNTIME_VERSION = '1.2.0';
+
+// R266 Shared RTL BiDi & Sign-After-Rounding Helpers
+export function isolateLtr(text, isRtl = false) {
+  const s = String(text ?? '');
+  return isRtl ? `\u2066${s}\u2069` : s;
+}
+
+export function formatMoneyBidi(minor, {
+  symbol = '',
+  digits = 2,
+  forceDecimals = false,
+  signed = false,
+  locale = 'en-US',
+  isRtl = false,
+  prefix = '',
+  suffix = ''
+} = {}) {
+  const d = Math.max(0, Math.min(3, Number(digits) || 0));
+  const scale = 10 ** d;
+  const m = typeof minor === 'bigint' ? Number(minor) : Math.round(Number(minor));
+  const absM = Math.abs(m);
+  const showDecimals = d > 0 && (forceDecimals || (absM % scale !== 0));
+  const fracDigits = showDecimals ? d : 0;
+  const roundedMag = showDecimals ? absM : Math.round(absM / scale);
+  const numVal = showDecimals ? roundedMag / scale : roundedMag;
+  const body = numVal.toLocaleString(locale, {
+    minimumFractionDigits: fracDigits,
+    maximumFractionDigits: fracDigits
+  });
+  let sign = '';
+  if (roundedMag > 0) {
+    if (m < 0) sign = '−';
+    else if (signed && m > 0) sign = '+';
+  }
+  const core = `${prefix}${sign}${symbol}${body}${suffix}`;
+  return isolateLtr(core, isRtl);
+}
+
+export function retractDerivedOutputs(ids = [], {
+  placeholder = '—',
+  doc = typeof document !== 'undefined' ? document : null
+} = {}) {
+  if (!doc) return 0;
+  let count = 0;
+  const seen = new Set();
+  for (const id of ids) {
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const node = typeof doc.getElementById === 'function' ? doc.getElementById(id) : null;
+    if (node) {
+      node.textContent = placeholder;
+      count += 1;
+    }
+  }
+  if (typeof doc.querySelectorAll === 'function') {
+    for (const node of doc.querySelectorAll('[data-derived-output]')) {
+      if (node.id && seen.has(node.id)) continue;
+      node.textContent = placeholder;
+      count += 1;
+    }
+  }
+  return count;
+}
 
 function serializePlainOrThrow(obj) {
   if (obj === undefined || typeof obj === 'function' || typeof obj === 'symbol' || typeof obj === 'bigint') {
@@ -1589,6 +1652,8 @@ export function mountCalculatorWorkbench(config) {
     counters = [],
     toggles = [],
     presets = [],
+    derivedOutputIds = [],
+    retractPlaceholder = '—',
     renderView,
     buildSharePayload = null,
     buildCsvRows = null,
@@ -2051,6 +2116,9 @@ export function mountCalculatorWorkbench(config) {
     }
     if (retracted) {
       clearCopyFallback(dom.copyFallbackBox, dom.copyFallbackArea);
+      if (!lastEval || lastEval.skipAutoRetract !== true) {
+        retractDerivedOutputs(derivedOutputIds, { placeholder: retractPlaceholder, doc: document });
+      }
     }
     syncHistoryButtons();
   }
