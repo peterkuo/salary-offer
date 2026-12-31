@@ -273,12 +273,13 @@ if (typeof document !== 'undefined') {
         }
 
         heroOut.classList.remove('is-positive', 'is-negative');
-        for (const id of [
+        const DERIVED_OUTPUT_IDS = [
           'trueHourlyDeltaOut', 'packageDeltaInlineOut', 'barOfferAVal', 'barNominalAVal',
           'barOfferBVal', 'barNominalBVal', 'kpiNetHoursAOut', 'kpiNetHoursBOut',
           'kpiTimeDeltaOut', 'kpiPtoValueOut', 'solverBreakEvenOut', 'solverGapOut',
-          'solverVerifiedOut', 'solverSignOnOut'
-        ]) {
+          'solverVerifiedOut', 'solverSignOnOut', 'traceRuleVal'
+        ];
+        for (const id of DERIVED_OUTPUT_IDS) {
           const node = el(id);
           if (node) node.textContent = '—';
         }

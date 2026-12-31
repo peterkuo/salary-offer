@@ -24,4 +24,4 @@
 
 ## 發布狀態
 
-- 首版待獨立複核與本機 `git commit` 後交由常駐「**GH 發布員**」單線建倉、啟用 GitHub Pages 並投遞公開清單（依 R181 首發單線解耦，不在開發子代理內執行 `gh repo create`）。
+- 首版已完成獨立評審團 2.1 初審與第 1 輪修繕複驗（**95 / 100 PASS**，0 P0 / 0 P1，已修 R266 `#traceRuleVal` 撤回與 18 語 `BigInt/HALF_UP/CEIL` 術語，詳見 [REVIEW.md](REVIEW.md)），本機乾淨 `git commit` 後交由常駐「**GH 發布員**」單線建倉、啟用 GitHub Pages 並投遞公開清單（依 R181 首發單線解耦，不在開發子代理內執行 `gh repo create`）。
